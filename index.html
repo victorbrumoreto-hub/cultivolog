@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>CultivoLog</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1117;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        #disclaimer-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        #disclaimer-box {
+            background: #1a1d2e;
+            border: 1px solid #2d3250;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 480px;
+            width: 100%;
+        }
+
+        #disclaimer-box h2 {
+            color: #7c83f5;
+            font-size: 1.15rem;
+            margin-bottom: 16px;
+        }
+
+        #disclaimer-box p {
+            color: #a0a8c0;
+            font-size: 0.88rem;
+            line-height: 1.65;
+            margin-bottom: 12px;
+        }
+
+        #disclaimer-box button {
+            width: 100%;
+            padding: 14px;
+            background: #7c83f5;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        header {
+            background: #1a1d2e;
+            border-bottom: 1px solid #2d3250;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        header h1 { font-size: 1.15rem; color: #7c83f5; font-weight: 700; }
+
+        nav {
+            display: flex;
+            background: #1a1d2e;
+            border-bottom: 1px solid #2d3250;
+        }
+
+        nav button {
+            flex: 1;
+            padding: 12px 6px;
+            background: none;
+            border: none;
+            color: #606480;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        nav button.active { color: #7c83f5; border-bottom-color: #7c83f5; }
+
+        main {
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .card {
+            background: #1a1d2e;
+            border: 1px solid #2d3250;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .card h3 {
+            font-size: 0.78rem;
+            color: #7c83f5;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 16px;
+        }
+
+        .form-group { margin-bottom: 14px; }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            color: #8088a8;
+            margin-bottom: 6px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px 14px;
+            background: #0f1117;
+            border: 1px solid #2d3250;
+            border-radius: 10px;
+            color: #e0e0e0;
+            font-size: 0.93rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus { border-color: #7c83f5; }
+        select option { background: #1a1d2e; }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.93rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            margin-bottom: 8px;
+        }
+
+        .btn:last-child { margin-bottom: 0; }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background: #7c83f5; color: white; }
+        .btn-secondary { background: #2d3250; color: #e0e0e0; }
+
+        .event-item {
+            background: #0f1117;
+            border: 1px solid #2d3250;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .event-info h4 { font-size: 0.88rem; margin-bottom: 3px; }
+        .event-info p { font-size: 0.76rem; color: #606480; }
+        .event-info .obs { color: #8088a8; margin-top: 5px; font-style: italic; }
+
+        .event-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .event-badge {
+            font-size: 0.7rem;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-plantio    { background: #1a3a1a; color: #4caf50; }
+        .badge-adubacao   { background: #3a2a00; color: #ffb300; }
+        .badge-colheita   { background: #3a1a00; color: #ff7043; }
+        .badge-poda       { background: #1a2a3a; color: #42a5f5; }
+        .badge-germinacao { background: #2a1a3a; color: #ab47bc; }
+        .badge-floracao   { background: #3a1a2a; color: #ec407a; }
+        .badge-outro      { background: #2a2a2a; color: #9e9e9e; }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #e05555;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 2px;
+            line-height: 1;
+        }
+
+        .plant-item {
+            background: #0f1117;
+            border: 1px solid #2d3250;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .plant-item h4 { font-size: 0.88rem; margin-bottom: 3px; }
+        .plant-item p  { font-size: 0.76rem; color: #606480; margin-top: 2px; }
+
+        .empty {
+            text-align: center;
+            color: #606480;
+            font-size: 0.88rem;
+            padding: 36px 0;
+        }
+
+        .empty span { display: block; font-size: 2.2rem; margin-bottom: 10px; }
+
+        .filter-row { display: flex; gap: 10px; margin-bottom: 16px; }
+        .filter-row select { flex: 1; }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #2d3250;
+            font-size: 0.88rem;
+            color: #a0a8c0;
+        }
+
+        .stat-row:last-child { border-bottom: none; }
+        .stat-row strong { color: #7c83f5; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+<!-- Disclaimer -->
+<div id="disclaimer-overlay">
+    <div id="disclaimer-box">
+        <h2>⚖️ Aviso Legal</h2>
+        <p>Este aplicativo é uma ferramenta de <strong>registro pessoal</strong> para acompanhamento de cultivos. Não constitui orientação jurídica, incentivo ou autorização para qualquer atividade ilícita.</p>
+        <p>O usuário é inteiramente responsável por verificar e cumprir a legislação vigente em sua localidade. O desenvolvedor não se responsabiliza pelo uso indevido desta ferramenta.</p>
+        <p>Ao continuar, você declara estar ciente desta condição e que utilizará o aplicativo em conformidade com as leis aplicáveis ao seu contexto.</p>
+        <button onclick="acceptDisclaimer()">Li e concordo com os termos</button>
+    </div>
+</div>
+
+<!-- App -->
+<header>
+    <span>🌿</span>
+    <h1>CultivoLog</h1>
+</header>
+
+<nav>
+    <button class="active" onclick="switchTab('registro', this)">Registrar</button>
+    <button onclick="switchTab('historico', this)">Histórico</button>
+    <button onclick="switchTab('plantas', this)">Plantas</button>
+    <button onclick="switchTab('relatorio', this)">Relatório</button>
+</nav>
+
+<main>
+
+    <!-- Registrar -->
+    <div id="tab-registro" class="tab-content active">
+        <div class="card">
+            <h3>Novo Registro</h3>
+            <div class="form-group">
+                <label>Planta / Lote</label>
+                <select id="evt-planta">
+                    <option value="">Selecione uma planta</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tipo de Evento</label>
+                <select id="evt-tipo">
+                    <option value="plantio">🌱 Plantio</option>
+                    <option value="germinacao">🌿 Germinação</option>
+                    <option value="adubacao">🌾 Adubação</option>
+                    <option value="poda">✂️ Poda</option>
+                    <option value="floracao">🌸 Floração</option>
+                    <option value="colheita">🍃 Colheita</option>
+                    <option value="outro">📝 Outro</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Data</label>
+                <input type="date" id="evt-data">
+            </div>
+            <div class="form-group">
+                <label>Observações (opcional)</label>
+                <textarea id="evt-obs" placeholder="Ex: NPK 10-10-10, temperatura 24°C, pH 6.2..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="salvarEvento()">✅ Salvar Registro</button>
+        </div>
+    </div>
+
+    <!-- Histórico -->
+    <div id="tab-historico" class="tab-content">
+        <div class="filter-row">
+            <select id="filtro-planta" onchange="renderHistorico()">
+                <option value="">Todas as plantas</option>
+            </select>
+            <select id="filtro-tipo" onchange="renderHistorico()">
+                <option value="">Todos os tipos</option>
+                <option value="plantio">Plantio</option>
+                <option value="germinacao">Germinação</option>
+                <option value="adubacao">Adubação</option>
+                <option value="poda">Poda</option>
+                <option value="floracao">Floração</option>
+                <option value="colheita">Colheita</option>
+                <option value="outro">Outro</option>
+            </select>
+        </div>
+        <div id="historico-list"></div>
+    </div>
+
+    <!-- Plantas -->
+    <div id="tab-plantas" class="tab-content">
+        <div class="card">
+            <h3>Nova Planta</h3>
+            <div class="form-group">
+                <label>Nome / Identificação</label>
+                <input type="text" id="planta-nome" placeholder="Ex: Planta 01, Lote A...">
+            </div>
+            <div class="form-group">
+                <label>Espécie / Variedade</label>
+                <input type="text" id="planta-especie" placeholder="Ex: Cannabis sativa, Erva-cidreira...">
+            </div>
+            <div class="form-group">
+                <label>Data de início</label>
+                <input type="date" id="planta-data">
+            </div>
+            <button class="btn btn-primary" onclick="salvarPlanta()">➕ Adicionar Planta</button>
+        </div>
+        <div id="plantas-list"></div>
+    </div>
+
+    <!-- Relatório -->
+    <div id="tab-relatorio" class="tab-content">
+        <div class="card">
+            <h3>Exportar Relatório</h3>
+            <div class="form-group">
+                <label>Filtrar por planta</label>
+                <select id="rel-planta">
+                    <option value="">Todas as plantas</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Data inicial</label>
+                <input type="date" id="rel-de">
+            </div>
+            <div class="form-group">
+                <label>Data final</label>
+                <input type="date" id="rel-ate">
+            </div>
+            <button class="btn btn-primary" onclick="gerarPDF()">📄 Exportar PDF</button>
+            <button class="btn btn-secondary" onclick="exportarJSON()">💾 Backup dos dados</button>
+        </div>
+        <div class="card">
+            <h3>Resumo Geral</h3>
+            <div id="resumo-stats"></div>
+        </div>
+    </div>
+
+</main>
+
+<script>
+// ── Storage ──────────────────────────────────────────
+function getData() {
+    return {
+        plantas: JSON.parse(localStorage.getItem('cl_plantas') || '[]'),
+        eventos: JSON.parse(localStorage.getItem('cl_eventos') || '[]')
+    };
+}
+function savePlantas(p) { localStorage.setItem('cl_plantas', JSON.stringify(p)); }
+function saveEventos(e) { localStorage.setItem('cl_eventos', JSON.stringify(e)); }
+
+// ── Disclaimer ───────────────────────────────────────
+function acceptDisclaimer() {
+    localStorage.setItem('cl_disclaimer', '1');
+    document.getElementById('disclaimer-overlay').style.display = 'none';
+}
+if (localStorage.getItem('cl_disclaimer')) {
+    document.getElementById('disclaimer-overlay').style.display = 'none';
+}
+
+// ── Tabs ─────────────────────────────────────────────
+function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    btn.classList.add('active');
+    if (tab === 'historico') renderHistorico();
+    if (tab === 'plantas')   renderPlantas();
+    if (tab === 'relatorio') renderRelatorio();
+    updateSelects();
+}
+
+// ── Plantas ──────────────────────────────────────────
+function salvarPlanta() {
+    const nome    = document.getElementById('planta-nome').value.trim();
+    const especie = document.getElementById('planta-especie').value.trim();
+    const data    = document.getElementById('planta-data').value;
+    if (!nome) { alert('Informe um nome para a planta.'); return; }
+    const { plantas } = getData();
+    plantas.push({ id: Date.now().toString(), nome, especie, data });
+    savePlantas(plantas);
+    document.getElementById('planta-nome').value    = '';
+    document.getElementById('planta-especie').value = '';
+    document.getElementById('planta-data').value    = '';
+    renderPlantas();
+    updateSelects();
+}
+
+function deletePlanta(id) {
+    if (!confirm('Excluir esta planta e todos os seus registros?')) return;
+    let { plantas, eventos } = getData();
+    plantas = plantas.filter(p => p.id !== id);
+    eventos = eventos.filter(e => e.plantaId !== id);
+    savePlantas(plantas);
+    saveEventos(eventos);
+    renderPlantas();
+    updateSelects();
+}
+
+function renderPlantas() {
+    const { plantas, eventos } = getData();
+    const el = document.getElementById('plantas-list');
+    if (!plantas.length) {
+        el.innerHTML = '<div class="empty"><span>🌱</span>Nenhuma planta cadastrada.</div>';
+        return;
+    }
+    el.innerHTML = plantas.map(p => {
+        const n = eventos.filter(e => e.plantaId === p.id).length;
+        return `
+        <div class="plant-item">
+            <div>
+                <h4>🌿 ${p.nome}</h4>
+                <p>${p.especie || 'Espécie não informada'} · ${n} registro(s)</p>
+                ${p.data ? `<p>Início: ${fmt(p.data)}</p>` : ''}
+            </div>
+            <button class="delete-btn" onclick="deletePlanta('${p.id}')">🗑</button>
+        </div>`;
+    }).join('');
+}
+
+// ── Eventos ──────────────────────────────────────────
+function salvarEvento() {
+    const plantaId = document.getElementById('evt-planta').value;
+    const tipo     = document.getElementById('evt-tipo').value;
+    const data     = document.getElementById('evt-data').value;
+    const obs      = document.getElementById('evt-obs').value.trim();
+    if (!plantaId) { alert('Selecione uma planta.'); return; }
+    if (!data)     { alert('Informe a data do evento.'); return; }
+    const { eventos } = getData();
+    eventos.push({ id: Date.now().toString(), plantaId, tipo, data, obs });
+    saveEventos(eventos);
+    document.getElementById('evt-obs').value  = '';
+    document.getElementById('evt-data').value = new Date().toISOString().split('T')[0];
+    alert('Registro salvo com sucesso!');
+}
+
+function deleteEvento(id) {
+    if (!confirm('Excluir este registro?')) return;
+    let { eventos } = getData();
+    saveEventos(eventos.filter(e => e.id !== id));
+    renderHistorico();
+}
+
+function renderHistorico() {
+    const { plantas, eventos } = getData();
+    const fPl   = document.getElementById('filtro-planta').value;
+    const fTipo = document.getElementById('filtro-tipo').value;
+    let list = [...eventos];
+    if (fPl)   list = list.filter(e => e.plantaId === fPl);
+    if (fTipo) list = list.filter(e => e.tipo === fTipo);
+    list.sort((a, b) => b.data.localeCompare(a.data));
+
+    const el = document.getElementById('historico-list');
+    if (!list.length) {
+        el.innerHTML = '<div class="empty"><span>📋</span>Nenhum registro encontrado.</div>';
+        return;
+    }
+    el.innerHTML = list.map(e => {
+        const pl = plantas.find(p => p.id === e.plantaId);
+        return `
+        <div class="event-item">
+            <div class="event-info">
+                <h4>${pl ? pl.nome : 'Planta removida'}</h4>
+                <p>${fmt(e.data)}</p>
+                ${e.obs ? `<p class="obs">${e.obs}</p>` : ''}
+            </div>
+            <div class="event-right">
+                <span class="event-badge badge-${e.tipo}">${label(e.tipo)}</span>
+                <button class="delete-btn" onclick="deleteEvento('${e.id}')">🗑</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// ── Relatório ────────────────────────────────────────
+function renderRelatorio() {
+    const { plantas, eventos } = getData();
+    const contTipo = (t) => eventos.filter(e => e.tipo === t).length;
+    document.getElementById('resumo-stats').innerHTML = `
+        <div class="stat-row"><span>Total de plantas</span><strong>${plantas.length}</strong></div>
+        <div class="stat-row"><span>Total de registros</span><strong>${eventos.length}</strong></div>
+        <div class="stat-row"><span>🌱 Plantios</span><strong>${contTipo('plantio')}</strong></div>
+        <div class="stat-row"><span>🌾 Adubações</span><strong>${contTipo('adubacao')}</strong></div>
+        <div class="stat-row"><span>✂️ Podas</span><strong>${contTipo('poda')}</strong></div>
+        <div class="stat-row"><span>🍃 Colheitas</span><strong>${contTipo('colheita')}</strong></div>
+    `;
+}
+
+function gerarPDF() {
+    const { jsPDF } = window.jspdf;
+    const { plantas, eventos } = getData();
+    const fPl  = document.getElementById('rel-planta').value;
+    const de   = document.getElementById('rel-de').value;
+    const ate  = document.getElementById('rel-ate').value;
+
+    let list = [...eventos];
+    if (fPl) list = list.filter(e => e.plantaId === fPl);
+    if (de)  list = list.filter(e => e.data >= de);
+    if (ate) list = list.filter(e => e.data <= ate);
+    list.sort((a, b) => a.data.localeCompare(b.data));
+
+    if (!list.length) { alert('Nenhum registro encontrado para os filtros.'); return; }
+
+    const doc  = new jsPDF();
+    const hoje = new Date().toLocaleDateString('pt-BR');
+
+    // Header
+    doc.setFillColor(28, 30, 50);
+    doc.rect(0, 0, 210, 38, 'F');
+    doc.setTextColor(124, 131, 245);
+    doc.setFontSize(20);
+    doc.setFont('helvetica', 'bold');
+    doc.text('CultivoLog', 14, 17);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(160, 168, 192);
+    doc.text('Relatório de Registros de Cultivo', 14, 25);
+    doc.text(`Gerado em: ${hoje}`, 14, 32);
+
+    // Disclaimer
+    doc.setFillColor(255, 248, 225);
+    doc.rect(10, 43, 190, 20, 'F');
+    doc.setDrawColor(200, 150, 0);
+    doc.rect(10, 43, 190, 20, 'S');
+    doc.setTextColor(120, 80, 0);
+    doc.setFontSize(7);
+    doc.setFont('helvetica', 'bold');
+    doc.text('⚖ AVISO LEGAL:', 14, 50);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Este relatório destina-se exclusivamente ao acompanhamento pessoal de cultivos e não constitui orientação jurídica.', 14, 56);
+    doc.text('O usuário é responsável por verificar e cumprir a legislação vigente em sua localidade.', 14, 61);
+
+    // Tabela
+    const rows = list.map(e => {
+        const pl = plantas.find(p => p.id === e.plantaId);
+        return [pl ? pl.nome : '-', fmt(e.data), labelClean(e.tipo), e.obs || '-'];
+    });
+
+    doc.autoTable({
+        startY: 68,
+        head: [['Planta / Lote', 'Data', 'Evento', 'Observações']],
+        body: rows,
+        styles: { fontSize: 8.5, cellPadding: 4 },
+        headStyles: { fillColor: [28, 30, 50], textColor: [124, 131, 245], fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [248, 248, 252] },
+        columnStyles: { 3: { cellWidth: 70 } }
+    });
+
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(7);
+        doc.setTextColor(150);
+        doc.text(`CultivoLog · Página ${i} de ${pageCount}`, 14, 290);
+    }
+
+    doc.save(`cultivolog-${hoje.replace(/\//g,'-')}.pdf`);
+}
+
+function exportarJSON() {
+    const data = getData();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a    = Object.assign(document.createElement('a'), {
+        href: URL.createObjectURL(blob),
+        download: `cultivolog-backup-${new Date().toISOString().split('T')[0]}.json`
+    });
+    a.click();
+}
+
+// ── Helpers ──────────────────────────────────────────
+function fmt(d) {
+    if (!d) return '';
+    const [y, m, day] = d.split('-');
+    return `${day}/${m}/${y}`;
+}
+
+function label(t) {
+    return { plantio:'🌱 Plantio', germinacao:'🌿 Germinação', adubacao:'🌾 Adubação',
+             poda:'✂️ Poda', floracao:'🌸 Floração', colheita:'🍃 Colheita', outro:'📝 Outro' }[t] || t;
+}
+
+function labelClean(t) {
+    return { plantio:'Plantio', germinacao:'Germinação', adubacao:'Adubação',
+             poda:'Poda', floracao:'Floração', colheita:'Colheita', outro:'Outro' }[t] || t;
+}
+
+function updateSelects() {
+    const { plantas } = getData();
+    const opts = plantas.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+    ['evt-planta','filtro-planta','rel-planta'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = el.options[0].outerHTML + opts;
+    });
+}
+
+// ── Init ─────────────────────────────────────────────
+document.getElementById('evt-data').value = new Date().toISOString().split('T')[0];
+updateSelects();
+</script>
+</body>
+</html>
